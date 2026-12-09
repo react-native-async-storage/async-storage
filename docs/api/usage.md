@@ -49,7 +49,7 @@ Note that:
 
 ```typescript
 await userStorage.setItem("username", "doe_john");
-// previously stored value is overriden
+// previously stored value is overridden
 await userStorage.setItem("username", "john_doe");
 
 let username = await userStorage.getItem("username");
