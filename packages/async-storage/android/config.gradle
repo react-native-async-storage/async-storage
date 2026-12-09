@@ -30,6 +30,13 @@ String getKspVersion(String kotlinVersion) {
         return overriddenKspVersion
     }
 
+    // AGP's built-in Kotlin (AGP 9+) requires KSP 2.3.4 or newer
+    if (isBuiltInKotlinEnabled()) {
+        String builtInKotlinKsp = "2.3.7"
+        logger.info("[AsyncStorage] AGP built-in Kotlin enabled, using ksp version: ${builtInKotlinKsp}")
+        return builtInKotlinKsp
+    }
+
     // https://kotlinlang.org/docs/releases.html#release-details
     // https://github.com/google/ksp/releases
     def kspVersions = [
@@ -51,6 +58,17 @@ String getKspVersion(String kotlinVersion) {
     String defKsp = kspVersions.last()
     logger.warn("[AsyncStorage] Could not find ksp version for $kotlinVersion. Min. supported kotlin is 2.1.0. Using default ksp: $defKsp")
     return defKsp
+}
+
+boolean isBuiltInKotlinEnabled() {
+    if (rootProject.findProperty("android.builtInKotlin")?.toString() == "false") {
+        return false
+    }
+    try {
+        return com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger() >= 9
+    } catch (Throwable ignored) {
+        return false
+    }
 }
 
 def getConfigValueOrDefault(name) {

@@ -18,7 +18,10 @@ buildscript {
 
 apply from: "config.gradle"
 apply plugin: "com.android.library"
-apply plugin: "kotlin-android"
+// AGP 9+ with built-in Kotlin (android.builtInKotlin=true) already provides Kotlin support
+if (project.extensions.findByName("kotlin") == null) {
+    apply plugin: "kotlin-android"
+}
 apply plugin: "com.facebook.react"
 
 // ksp/room is required to support legacy storage
