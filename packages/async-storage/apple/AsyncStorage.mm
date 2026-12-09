@@ -12,6 +12,49 @@
 
 #endif
 
+// A legacy storage failure rejects the way the Android legacy module does
+// (createExceptionHandler): userInfo.type is "LegacyStorageException", so
+// AsyncStorageError.nativeError classifies it, and the message carries the
+// underlying cause (for example NSCocoaErrorDomain Code=640, out of space)
+// instead of only the operation's name.
+static NSString *RNCLegacyErrorMessage(NSString *operation, NSError *error)
+{
+    NSMutableArray<NSString *> *causes = [NSMutableArray new];
+    id errors = error.userInfo[@"errors"];
+    if ([errors isKindOfClass:[NSArray class]]) {
+        for (id entry in (NSArray *)errors) {
+            if ([entry isKindOfClass:[NSDictionary class]] &&
+                [((NSDictionary *)entry)[@"message"] isKindOfClass:[NSString class]]) {
+                [causes addObject:((NSDictionary *)entry)[@"message"]];
+            }
+        }
+    }
+    id message = error.userInfo[@"message"];
+    if (causes.count == 0 && [message isKindOfClass:[NSString class]]) {
+        [causes addObject:message];
+    }
+    if (causes.count == 0 && error != nil) {
+        [causes addObject:error.localizedDescription];
+    }
+    if (causes.count == 0) {
+        return operation;
+    }
+    return [NSString stringWithFormat:@"%@: %@", operation, [causes componentsJoinedByString:@"; "]];
+}
+
+static void RNCRejectLegacy(RCTPromiseRejectBlock reject, NSString *operation, NSError *error)
+{
+    NSString *message = RNCLegacyErrorMessage(operation, error);
+    NSMutableDictionary *userInfo =
+        error.userInfo ? [error.userInfo mutableCopy] : [NSMutableDictionary new];
+    userInfo[@"type"] = @"LegacyStorageException";
+    userInfo[@"message"] = message;
+    NSError *legacyError = [NSError errorWithDomain:@"AsyncStorageError"
+                                               code:error ? error.code : 0
+                                           userInfo:userInfo];
+    reject(@"AsyncStorageError", message, legacyError);
+}
+
 @implementation AsyncStorage
 RCT_EXPORT_MODULE(RNAsyncStorage)
 
@@ -83,7 +126,7 @@ RCT_EXPORT_METHOD(legacy_multiGet
       NSDictionary<NSString *, NSString *> *result = [legacy multiGet:keys error:&error];
       if (error) {
           dispatch_async(dispatch_get_main_queue(), ^{
-            reject(@"AsyncStorageError", @"Failed to get values for keys", error);
+            RNCRejectLegacy(reject, @"Failed to get values for keys", error);
           });
           return;
       }
@@ -116,7 +159,7 @@ RCT_EXPORT_METHOD(legacy_multiSet
 
       if (!success) {
           dispatch_async(dispatch_get_main_queue(), ^{
-            reject(@"AsyncStorageError", @"Failed to set key-value pairs", error);
+            RNCRejectLegacy(reject, @"Failed to set key-value pairs", error);
           });
           return;
       }
@@ -140,7 +183,7 @@ RCT_EXPORT_METHOD(legacy_multiRemove
 
       dispatch_async(dispatch_get_main_queue(), ^{
         if (!success) {
-            reject(@"AsyncStorageError", @"Failed to remove keys", error);
+            RNCRejectLegacy(reject, @"Failed to remove keys", error);
         } else {
             resolve(nil);
         }
@@ -160,7 +203,7 @@ RCT_EXPORT_METHOD(legacy_getAllKeys
 
       dispatch_async(dispatch_get_main_queue(), ^{
         if (!keys) {
-            reject(@"AsyncStorageError", @"Failed to get all keys", error);
+            RNCRejectLegacy(reject, @"Failed to get all keys", error);
         } else {
             resolve(keys);
         }
@@ -181,7 +224,7 @@ RCT_EXPORT_METHOD(legacy_clear
 
       dispatch_async(dispatch_get_main_queue(), ^{
         if (!success) {
-            reject(@"AsyncStorageError", @"Failed to clear storage", error);
+            RNCRejectLegacy(reject, @"Failed to clear storage", error);
         } else {
             resolve(nil);
         }
