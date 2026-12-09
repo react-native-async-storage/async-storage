@@ -1,5 +1,20 @@
 # Change Log
 
+## 3.2.0
+
+### Minor Changes
+
+- b598573: Update minimum iOS deployment target
+- e64cd5b: Add Swift Package Manager support for React Native 0.88+ on iOS, and fix the SharedAsyncStorage framework bundle identifier, which app validation rejected when the framework was embedded.
+
+### Patch Changes
+
+- 3e391b0: Support Android Gradle Plugin 9 built-in Kotlin
+- 39bc198: iOS legacy storage failures now reject with `userInfo.type` "LegacyStorageException" (as on Android) and a message that carries the underlying cause, such as an out-of-space write, instead of only the operation name.
+- 6254bca: Android: checkpoint the old `RKStorage` database before migrating it, so data that is still in the WAL file is not lost.
+- eaa7b60: Return existing AsyncStorageError instances, handle null rejection values safely, and classify LegacyStorageException as OtherStorageError.
+- ce0bf26: Clear existing mock stores before resetting the registry and preserve the default legacy instance's registry identity.
+
 ## 3.1.1
 
 ### Patch Changes
