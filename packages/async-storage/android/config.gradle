@@ -37,6 +37,14 @@ String getKspVersion(String kotlinVersion) {
         return builtInKotlinKsp
     }
 
+    def (kotlinMajor, kotlinMinor) = kotlinVersion.tokenize('.')[0..1]*.toInteger()
+    if (kotlinMajor > 2 || (kotlinMajor == 2 && kotlinMinor >= 3)) {
+        // Since 2.3.0 the KSP version is no longer tied to the Kotlin version
+        String ksp2 = "2.3.7"
+        logger.info("[AsyncStorage] Using ksp version: ${ksp2}")
+        return ksp2
+    }
+
     // https://kotlinlang.org/docs/releases.html#release-details
     // https://github.com/google/ksp/releases
     def kspVersions = [
