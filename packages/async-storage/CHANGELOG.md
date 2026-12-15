@@ -1,5 +1,11 @@
 # Change Log
 
+## 3.2.1
+
+### Patch Changes
+
+- 5d3365d: add support for kotlin 2.2+ with new ksp versioning
+
 ## 3.2.0
 
 ### Minor Changes
