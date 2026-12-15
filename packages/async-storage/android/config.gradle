@@ -55,6 +55,28 @@ String getKspVersion(String kotlinVersion) {
         return found
     }
 
+    // KSP 2.3.0+ no longer ties to kotlin release
+    // version matches based on https://github.com/google/ksp/releases:
+    def kspVersionsByKotlinMinor = [
+            "2.4": "2.3.10",
+            "2.3": "2.3.7",
+            "2.2": "2.3.0",
+    ]
+
+    def (kotlinMajor, kotlinMinor) = kotlinVersion.tokenize('.')
+    String kspForMinor = kspVersionsByKotlinMinor["${kotlinMajor}.${kotlinMinor}".toString()]
+    if (kspForMinor != null) {
+        logger.info("[AsyncStorage] Using ksp version: ${kspForMinor} (matched Kotlin ${kotlinMajor}.${kotlinMinor})")
+        return kspForMinor
+    }
+
+    // fallback to latest known ksp on kotlin 2.2+
+    if (kotlinMajor.toInteger() > 2 || kotlinMinor.toInteger() > 2) {
+        String latestKsp = kspVersionsByKotlinMinor.values().first()
+        logger.warn("[AsyncStorage] No known ksp version for Kotlin $kotlinVersion, using latest known ksp: $latestKsp")
+        return latestKsp
+    }
+
     String defKsp = kspVersions.last()
     logger.warn("[AsyncStorage] Could not find ksp version for $kotlinVersion. Min. supported kotlin is 2.1.0. Using default ksp: $defKsp")
     return defKsp
