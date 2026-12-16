@@ -7,6 +7,7 @@
   "react-native": "src/index.ts",
   "types": "lib/typescript/index.d.ts",
   "files": [
+    "Package.swift",
     "RNCAsyncStorage.podspec",
     "android/",
     "!android/.gradle",
@@ -111,5 +112,8 @@
       "outputDirectory": "windows/code/codegen",
       "separateDataTypes": true
     }
+  },
+  "swiftpmConfig": {
+    "name": "RNCAsyncStorage"
   }
 }
