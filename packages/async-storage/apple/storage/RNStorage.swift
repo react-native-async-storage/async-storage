@@ -30,8 +30,8 @@
         ) {
             runWithReject(rejecter) {
                 let entries = try values.map { entry in try Entry.fromRNValue(rnValue: entry) }
-                let result = try await self.db.setValues(entries: entries)
-                resolver(result.map { entry in entry.toRNValue() })
+                _ = try await self.db.setValues(entries: entries)
+                resolver(nil)
             }
         }
 

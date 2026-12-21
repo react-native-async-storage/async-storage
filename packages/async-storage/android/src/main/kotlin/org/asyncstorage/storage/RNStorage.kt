@@ -35,9 +35,8 @@ class RNStorage(
 
     fun set(values: ReadableArray, promise: Promise) =
         scope.lunchWithRejection(promise) {
-            val entries = values.toEntryList()
-            val result = db.setValues(entries).toRNResults()
-            promise.resolve(result)
+            db.setValues(values.toEntryList())
+            promise.resolve(null)
         }
 
     fun remove(keys: ReadableArray, promise: Promise) =
