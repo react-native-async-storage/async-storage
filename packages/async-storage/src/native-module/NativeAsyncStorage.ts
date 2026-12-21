@@ -10,7 +10,7 @@ export interface Spec extends TurboModule {
   setValues: (
     dbName: string,
     values: { key: string; value: string | null }[]
-  ) => Promise<{ key: string; value: string | null }[]>;
+  ) => Promise<void>;
 
   removeValues: (dbName: string, keys: string[]) => Promise<void>;
 
