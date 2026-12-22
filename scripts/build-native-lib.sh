@@ -59,7 +59,33 @@ build_apple() {
   # clear versions, not needed
   rm -r "$MAC_OS_FRAMEWORK/Versions"
 
+  log "hiding bundled SQLite"
+  hide_bundled_sqlite "$APPLE_RN_OUTPUT_DIR/$APPLE_OUTPUT_NAME"
+
   log "🚀 all done"
+}
+
+# The framework is static, so its bundled SQLite is visible to the app that links it. Kotlin needs
+# sqlite3_load_extension, which Apple's SQLite doesn't export, so the linker would take the bundled
+# copy and use it for every other SQLite user in the app too. Merging each slice into a single object
+# makes the bundled copy private to the framework.
+hide_bundled_sqlite() {
+  for framework in "$1"/*/SharedAsyncStorage.framework; do
+    binary="$framework/SharedAsyncStorage"
+    work_dir=$(mktemp -d)
+    set --
+
+    for arch in $(lipo -archs "$binary"); do
+      mkdir "$work_dir/$arch"
+      lipo "$binary" -thin "$arch" -output "$work_dir/$arch.a" 2>/dev/null || cp "$binary" "$work_dir/$arch.a"
+      (cd "$work_dir/$arch" && ar -x "../$arch.a" && chmod 644 ./*.o)
+      xcrun ld -r -arch "$arch" -unexported_symbol '_sqlite3*' -o "$work_dir/$arch.o" "$work_dir/$arch"/*.o
+      set -- "$@" "$work_dir/$arch.o"
+    done
+
+    xcrun libtool -static -o "$binary" "$@"
+    rm -r "$work_dir"
+  done
 }
 
 log() {
