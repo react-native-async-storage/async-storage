@@ -16,6 +16,11 @@
 
         override private init() {
             super.init()
+            // Kotlin's runtime crashes the app about 100 hours after its first use if the main thread has never
+            // called into it (KT-84331, fixed in Kotlin 2.4). RNStorage only calls it from background threads.
+            DispatchQueue.main.async {
+                _ = Entry(key: "", value: nil)
+            }
         }
 
         @objc
