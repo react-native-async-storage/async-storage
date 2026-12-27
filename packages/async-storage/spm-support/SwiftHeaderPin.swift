@@ -17,6 +17,8 @@
 
     private let _shared: () -> StorageRegistry = { StorageRegistry.shared }
     private let _getRNStorage: (StorageRegistry) -> (String) -> RNStorage = StorageRegistry.getRNStorage(dbName:)
+    private let _storageExists: (StorageRegistry) -> (String, @escaping RCTPromiseResolveBlock, @escaping RCTPromiseRejectBlock) -> Void = StorageRegistry.storageExists(dbName:resolver:rejecter:)
+    private let _deleteStorage: (StorageRegistry) -> (String, @escaping RCTPromiseResolveBlock, @escaping RCTPromiseRejectBlock) -> Void = StorageRegistry.deleteStorage(dbName:resolver:rejecter:)
 
     private let _selectors: [Selector] = [
         #selector(RNStorage.get(keys:resolver:rejecter:)),
@@ -26,5 +28,7 @@
         #selector(RNStorage.clear(resolver:rejecter:)),
         #selector(getter: StorageRegistry.shared),
         #selector(StorageRegistry.getRNStorage(dbName:)),
+        #selector(StorageRegistry.storageExists(dbName:resolver:rejecter:)),
+        #selector(StorageRegistry.deleteStorage(dbName:resolver:rejecter:)),
     ]
 #endif

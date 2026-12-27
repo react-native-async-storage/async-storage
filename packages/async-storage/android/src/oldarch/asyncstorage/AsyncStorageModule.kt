@@ -43,6 +43,16 @@ class AsyncStorageModule(private val reactContext: ReactApplicationContext) :
     }
 
     @ReactMethod
+    fun storageExists(db: String, promise: Promise) {
+        StorageRegistry.storageExists(reactContext, db, promise)
+    }
+
+    @ReactMethod
+    fun deleteStorage(db: String, promise: Promise) {
+        StorageRegistry.deleteStorage(reactContext, db, promise)
+    }
+
+    @ReactMethod
     fun legacy_multiGet(keys: ReadableArray, promise: Promise) {
         legacyStorage.multiGet(keys, promise)
     }

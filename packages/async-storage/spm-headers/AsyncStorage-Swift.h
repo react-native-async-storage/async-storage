@@ -26,4 +26,6 @@ __attribute__((objc_subclassing_restricted))
 @property (nonatomic, class, readonly, strong) StorageRegistry * _Nonnull shared;
 + (StorageRegistry * _Nonnull)shared __attribute__((warn_unused_result));
 - (RNStorage * _Nonnull)getRNStorageWithDbName:(NSString * _Nonnull)dbName __attribute__((warn_unused_result));
+- (void)storageExistsWithDbName:(NSString * _Nonnull)dbName resolver:(RCTPromiseResolveBlock _Nonnull)resolver rejecter:(RCTPromiseRejectBlock _Nonnull)rejecter;
+- (void)deleteStorageWithDbName:(NSString * _Nonnull)dbName resolver:(RCTPromiseResolveBlock _Nonnull)resolver rejecter:(RCTPromiseRejectBlock _Nonnull)rejecter;
 @end

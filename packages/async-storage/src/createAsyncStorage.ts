@@ -1,6 +1,33 @@
 import type { AsyncStorage } from "./AsyncStorage";
 import { AsyncStorageError } from "./AsyncStorageError";
 import IndexedDBStorage from "./web-module/IndexedDBStorage";
+import registry from "./web-module/IndexedDBConnectionRegistry";
+
+export async function storageExists(databaseName: string): Promise<boolean> {
+  try {
+    return await registry.exists(databaseName);
+  } catch (e) {
+    throw webStorageError(e);
+  }
+}
+
+export async function deleteStorage(databaseName: string): Promise<void> {
+  try {
+    await registry.delete(databaseName);
+  } catch (e) {
+    throw webStorageError(e);
+  }
+}
+
+function webStorageError(e: unknown): AsyncStorageError {
+  if (e instanceof AsyncStorageError) {
+    return e;
+  }
+  return AsyncStorageError.jsError(
+    (e as { message?: string })?.message ?? `Web storage error: ${e}`,
+    AsyncStorageError.Type.WebStorageError
+  );
+}
 
 /**
  * Creates a new AsyncStorage instance bound to a given database name.
@@ -27,7 +54,7 @@ class AsyncStorageWebImpl implements AsyncStorage {
       const value = result?.[0] ?? null;
       return value?.value ?? null;
     } catch (e) {
-      throw this.createError(e);
+      throw webStorageError(e);
     }
   };
 
@@ -35,7 +62,7 @@ class AsyncStorageWebImpl implements AsyncStorage {
     try {
       await this.db.setValues([{ key, value }]);
     } catch (e) {
-      throw this.createError(e);
+      throw webStorageError(e);
     }
   };
 
@@ -43,7 +70,7 @@ class AsyncStorageWebImpl implements AsyncStorage {
     try {
       await this.db.removeValues([key]);
     } catch (e) {
-      throw this.createError(e);
+      throw webStorageError(e);
     }
   };
 
@@ -56,7 +83,7 @@ class AsyncStorageWebImpl implements AsyncStorage {
         }, {})
       );
     } catch (e) {
-      throw this.createError(e);
+      throw webStorageError(e);
     }
   };
 
@@ -66,7 +93,7 @@ class AsyncStorageWebImpl implements AsyncStorage {
         Object.entries(entries).map(([key, value]) => ({ key, value }))
       );
     } catch (e) {
-      throw this.createError(e);
+      throw webStorageError(e);
     }
   };
 
@@ -74,7 +101,7 @@ class AsyncStorageWebImpl implements AsyncStorage {
     try {
       await this.db.removeValues(keys);
     } catch (e) {
-      throw this.createError(e);
+      throw webStorageError(e);
     }
   };
 
@@ -82,7 +109,7 @@ class AsyncStorageWebImpl implements AsyncStorage {
     try {
       return await this.db.getKeys();
     } catch (e) {
-      throw this.createError(e);
+      throw webStorageError(e);
     }
   };
 
@@ -90,19 +117,9 @@ class AsyncStorageWebImpl implements AsyncStorage {
     try {
       await this.db.clearStorage();
     } catch (e) {
-      throw this.createError(e);
+      throw webStorageError(e);
     }
   };
-
-  private createError(e: any): AsyncStorageError {
-    if (e instanceof AsyncStorageError) {
-      return e;
-    }
-    return AsyncStorageError.jsError(
-      e?.message ?? `Web storage error: ${e}`,
-      AsyncStorageError.Type.WebStorageError
-    );
-  }
 }
 
 /**

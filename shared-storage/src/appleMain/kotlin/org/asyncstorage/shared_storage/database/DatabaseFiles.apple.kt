@@ -1,6 +1,7 @@
 package org.asyncstorage.shared_storage.database
 
 import kotlinx.cinterop.BetaInteropApi
+import kotlinx.cinterop.BooleanVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.alloc
@@ -19,15 +20,50 @@ import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.URLQueryAllowedCharacterSet
 import platform.Foundation.stringByAddingPercentEncodingWithAllowedCharacters
+import platform.posix.ENOENT
+import platform.posix.ENOTEMPTY
+import platform.posix.posix_errno
+import platform.posix.rmdir
+import platform.posix.unlink
 
 @Throws(IllegalStateException::class, IllegalArgumentException::class)
 actual fun DatabaseFiles.Companion.of(
     context: PlatformContext,
     databaseName: String,
 ): DatabaseFiles {
-    val databasePath = getDatabasesPath()
-    return DatabaseFiles(databaseName, databasePath).also {
+    return resolve(context, databaseName).also {
         createDbDirectory(it.directoryAbsolutePath)
+    }
+}
+
+internal actual fun DatabaseFiles.Companion.resolve(
+    context: PlatformContext,
+    databaseName: String,
+): DatabaseFiles = DatabaseFiles(databaseName, getDatabasesPath())
+
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun DatabaseFiles.exists(): Boolean = memScoped {
+    val isDirectory = alloc<BooleanVar>()
+    NSFileManager.defaultManager.fileExistsAtPath(fileAbsolutePath, isDirectory.ptr) &&
+        !isDirectory.value
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun DatabaseFiles.delete() {
+    val fs = NSFileManager.defaultManager
+    check(fs.destinationOfSymbolicLinkAtPath(directoryAbsolutePath, error = null) == null) {
+        "Cannot delete a linked storage directory"
+    }
+    for (path in databaseFiles) {
+        if (unlink(path) != 0) {
+            val code = posix_errno()
+            check(code == ENOENT) { "Cannot delete database file (errno $code)" }
+        }
+    }
+    // rmdir preserves any unrelated files in the directory.
+    if (rmdir(directoryAbsolutePath) != 0) {
+        val code = posix_errno()
+        check(code == ENOENT || code == ENOTEMPTY) { "Cannot delete storage directory (errno $code)" }
     }
 }
 

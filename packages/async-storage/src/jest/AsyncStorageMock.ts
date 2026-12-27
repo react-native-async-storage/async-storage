@@ -1,7 +1,20 @@
 import type { AsyncStorage } from "@react-native-async-storage/async-storage";
+import { validateStorageName } from "../validateStorageName";
+
+const databases = new Map<string | symbol, Map<string, string>>();
+const instances = new Map<string, AsyncStorage>();
 
 class AsyncStorageMemoryImpl implements AsyncStorage {
-  private store = new Map<string, string>();
+  constructor(private readonly name: string | symbol) {}
+
+  private get store(): Map<string, string> {
+    let store = databases.get(this.name);
+    if (!store) {
+      store = new Map();
+      databases.set(this.name, store);
+    }
+    return store;
+  }
 
   getItem = async (key: string): Promise<string | null> => {
     return this.store.get(key) ?? null;
@@ -16,21 +29,24 @@ class AsyncStorageMemoryImpl implements AsyncStorage {
   };
 
   getMany = async (keys: string[]): Promise<Record<string, string | null>> => {
+    const store = this.store;
     return keys.reduce<Record<string, string | null>>((result, key) => {
-      result[key] = this.store.get(key) ?? null;
+      result[key] = store.get(key) ?? null;
       return result;
     }, {});
   };
 
   setMany = async (entries: Record<string, string>): Promise<void> => {
+    const store = this.store;
     for (const [key, value] of Object.entries(entries)) {
-      this.store.set(key, value);
+      store.set(key, value);
     }
   };
 
   removeMany = async (keys: string[]): Promise<void> => {
+    const store = this.store;
     for (const key of keys) {
-      this.store.delete(key);
+      store.delete(key);
     }
   };
 
@@ -43,22 +59,30 @@ class AsyncStorageMemoryImpl implements AsyncStorage {
   };
 }
 
-const inMemoryDbRegistry = new Map<string, AsyncStorage>();
-
 export function createAsyncStorage(databaseName: string): AsyncStorage {
-  if (!inMemoryDbRegistry.has(databaseName)) {
-    inMemoryDbRegistry.set(databaseName, new AsyncStorageMemoryImpl());
+  if (!instances.has(databaseName)) {
+    instances.set(databaseName, new AsyncStorageMemoryImpl(databaseName));
   }
-  return inMemoryDbRegistry.get(databaseName)!;
+  return instances.get(databaseName)!;
+}
+
+export async function asyncStorageExists(
+  databaseName: string
+): Promise<boolean> {
+  validateStorageName(databaseName);
+  return databases.has(databaseName);
+}
+
+export async function deleteAsyncStorage(databaseName: string): Promise<void> {
+  validateStorageName(databaseName);
+  instances.delete(databaseName);
+  databases.delete(databaseName);
 }
 
 export function clearAllMockStorages(): void {
-  for (const storage of inMemoryDbRegistry.values()) {
-    void storage.clear();
-  }
-  inMemoryDbRegistry.clear();
-  inMemoryDbRegistry.set("legacy", legacyStorage);
+  instances.clear();
+  databases.clear();
 }
 
-const legacyStorage = createAsyncStorage("legacy");
+const legacyStorage = new AsyncStorageMemoryImpl(Symbol("legacy"));
 export default legacyStorage;

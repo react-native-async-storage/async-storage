@@ -18,6 +18,10 @@ export interface Spec extends TurboModule {
 
   clearStorage: (dbName: string) => Promise<void>;
 
+  storageExists: (dbName: string) => Promise<boolean>;
+
+  deleteStorage: (dbName: string) => Promise<void>;
+
   /**
    * As part of migration to new storage, old implementation is available.
    * But the callback approach is replaced with promises.

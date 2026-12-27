@@ -12,6 +12,7 @@ export type TestRunner = {
 };
 
 type TestValue =
+  | boolean
   | string
   | number
   | string[]

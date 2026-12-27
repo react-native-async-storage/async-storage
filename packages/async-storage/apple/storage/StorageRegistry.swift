@@ -1,4 +1,5 @@
 #if !os(visionOS) // not supported
+    import React
     import SharedAsyncStorage
 
     /**
@@ -11,7 +12,7 @@
         public static let shared = StorageRegistry()
 
         private let lock = NSLock()
-        private var storages: [String: SharedStorage] = [:]
+        private let storages = SharedStorageRegistry()
         private var rnStorages: [String: RNStorage] = [:]
 
         override private init() {
@@ -26,11 +27,7 @@
             }
 
             return rnStorages[dbName] ?? {
-                let storage = storages[dbName] ?? {
-                    let s = SharedStorage(context: PlatformContext.Instance(), databaseName: dbName)
-                    storages[dbName] = s
-                    return s
-                }()
+                let storage = storages.getStorage(context: PlatformContext.Instance(), databaseName: dbName)
                 let rnStorage = RNStorage(db: storage)
                 rnStorages[dbName] = rnStorage
                 return rnStorage
@@ -43,11 +40,36 @@
                 lock.unlock()
             }
 
-            return storages[dbName] ?? {
-                let s = SharedStorage(context: PlatformContext.Instance(), databaseName: dbName)
-                storages[dbName] = s
-                return s
-            }()
+            return storages.getStorage(context: PlatformContext.Instance(), databaseName: dbName)
+        }
+
+        @objc
+        public func storageExists(
+            dbName: String,
+            resolver: @escaping RCTPromiseResolveBlock,
+            rejecter: @escaping RCTPromiseRejectBlock
+        ) {
+            runWithReject(rejecter) {
+                let exists = try self.lock.withLock {
+                    try self.storages.exists(context: PlatformContext.Instance(), databaseName: dbName)
+                }
+                resolver(exists)
+            }
+        }
+
+        @objc
+        public func deleteStorage(
+            dbName: String,
+            resolver: @escaping RCTPromiseResolveBlock,
+            rejecter: @escaping RCTPromiseRejectBlock
+        ) {
+            runWithReject(rejecter) {
+                try self.lock.withLock {
+                    self.rnStorages.removeValue(forKey: dbName)
+                    try self.storages.delete(context: PlatformContext.Instance(), databaseName: dbName)
+                }
+                resolver(nil)
+            }
         }
     }
 #endif

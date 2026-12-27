@@ -7,6 +7,41 @@ import { Platform } from "react-native";
 
 let visionOsWarned = false;
 
+function getNativeStorage(): NativeAsyncStorageSpec {
+  if (!NativeAsyncStorage) {
+    throw AsyncStorageError.jsError(
+      "Native module is null, cannot create db",
+      AsyncStorageError.Type.NativeModuleError
+    );
+  }
+  return NativeAsyncStorage;
+}
+
+export async function storageExists(databaseName: string): Promise<boolean> {
+  if (Platform.OS === "ios" && Platform.isVision) {
+    return false;
+  }
+  try {
+    return await getNativeStorage().storageExists(databaseName);
+  } catch (e) {
+    throw AsyncStorageError.nativeError(e);
+  }
+}
+
+export async function deleteStorage(databaseName: string): Promise<void> {
+  if (Platform.OS === "ios" && Platform.isVision) {
+    throw AsyncStorageError.jsError(
+      "Scoped storage is not supported on visionOS.",
+      AsyncStorageError.Type.NativeModuleError
+    );
+  }
+  try {
+    await getNativeStorage().deleteStorage(databaseName);
+  } catch (e) {
+    throw AsyncStorageError.nativeError(e);
+  }
+}
+
 /**
  * Creates a new AsyncStorage instance bound to a given database name.
  * @param databaseName - The name of the database to open or create.
@@ -34,14 +69,7 @@ class AsyncStorageImpl implements AsyncStorage {
   constructor(private readonly dbName: string) {}
 
   private get db(): NativeAsyncStorageSpec {
-    const mod = NativeAsyncStorage;
-    if (!mod) {
-      throw AsyncStorageError.jsError(
-        `Native module is null, cannot create db`,
-        AsyncStorageError.Type.NativeModuleError
-      );
-    }
-    return mod;
+    return getNativeStorage();
   }
 
   getItem = async (key: string): Promise<string | null> => {
