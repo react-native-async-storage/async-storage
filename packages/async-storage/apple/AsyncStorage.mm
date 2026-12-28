@@ -101,6 +101,22 @@ RCT_EXPORT_METHOD(clearStorage
     [db clearWithResolver:resolve rejecter:reject];
 }
 
+RCT_EXPORT_METHOD(storageExists
+                  : (nonnull NSString *)dbName resolve
+                  : (nonnull RCTPromiseResolveBlock)resolve reject
+                  : (nonnull RCTPromiseRejectBlock)reject)
+{
+    [StorageRegistry.shared storageExistsWithDbName:dbName resolver:resolve rejecter:reject];
+}
+
+RCT_EXPORT_METHOD(deleteStorage
+                  : (nonnull NSString *)dbName resolve
+                  : (nonnull RCTPromiseResolveBlock)resolve reject
+                  : (nonnull RCTPromiseRejectBlock)reject)
+{
+    [StorageRegistry.shared deleteStorageWithDbName:dbName resolver:resolve rejecter:reject];
+}
+
 RCT_EXPORT_METHOD(getKeys
                   : (nonnull NSString *)dbName resolve
                   : (nonnull RCTPromiseResolveBlock)resolve reject

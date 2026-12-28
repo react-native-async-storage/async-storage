@@ -1,4 +1,9 @@
-import type { AsyncStorage } from "@react-native-async-storage/async-storage";
+import legacyStorage, {
+  type AsyncStorage,
+  asyncStorageExists,
+  createAsyncStorage,
+  deleteAsyncStorage,
+} from "@react-native-async-storage/async-storage";
 import { type TestRunner, useTests } from "../useTests";
 
 export function useBasicTest(storage: AsyncStorage): TestRunner {
@@ -238,6 +243,63 @@ export function useBasicTest(storage: AsyncStorage): TestRunner {
     }
   };
 
+  const testLifecycle = async () => {
+    test.clear();
+    const name = `lifecycle-${Date.now()}`;
+    const other = `${name}-other`;
+    const first = createAsyncStorage(name);
+    const second = createAsyncStorage(other);
+    try {
+      test.assert(false, await asyncStorageExists(name), "Starts unopened");
+      test.assert(
+        false,
+        await asyncStorageExists(name),
+        "Lookup creates no database"
+      );
+      await first.setItem("key", "first");
+      await second.setItem("key", "second");
+      test.assert(
+        true,
+        await asyncStorageExists(name),
+        "Writing creates the database"
+      );
+      await first.clear();
+      test.assert(
+        true,
+        await asyncStorageExists(name),
+        "Clearing keeps the database"
+      );
+      await first.setItem("key", "first");
+      await deleteAsyncStorage(name);
+      await deleteAsyncStorage(name);
+      test.assert(
+        false,
+        await asyncStorageExists(name),
+        "Deletion is idempotent"
+      );
+      test.assert(
+        "second",
+        await second.getItem("key"),
+        "Other storage is unchanged"
+      );
+      test.assert(
+        null,
+        await first.getItem("key"),
+        "An existing reference reopens empty"
+      );
+      await first.setItem("key", "new");
+      test.assert(
+        "new",
+        await createAsyncStorage(name).getItem("key"),
+        "References share the new database"
+      );
+    } catch (e) {
+      test.report(e);
+    } finally {
+      await Promise.all([deleteAsyncStorage(name), deleteAsyncStorage(other)]);
+    }
+  };
+
   return {
     logs: test.logs,
     clearLogs: test.clear,
@@ -262,6 +324,9 @@ export function useBasicTest(storage: AsyncStorage): TestRunner {
         name: "Concurrency",
         run: testConcurrentSetAndGet,
       },
+      ...(storage === legacyStorage
+        ? []
+        : [{ name: "Scoped database lifecycle", run: testLifecycle }]),
     ],
   };
 }

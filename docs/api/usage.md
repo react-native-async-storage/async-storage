@@ -118,3 +118,46 @@ await userStorage.clear();
 const keys = await userStorage.getAllKeys();
 console.log(keys); // []
 ```
+
+## Checking and deleting a scoped database
+
+Use `asyncStorageExists(name)` to check whether an account has a database on this device.
+Neither `createAsyncStorage(name)` nor `asyncStorageExists(name)` creates a database on disk.
+The first storage operation opens the database. Calling `clear()` removes its keys and keeps the database.
+
+When removing an account, finish pending operations and stop native observers before calling
+`deleteAsyncStorage(name)`. This closes the cached connection and removes the named database.
+Deleting a missing database succeeds. Other names and the default legacy storage stay intact.
+
+```typescript
+import {
+  asyncStorageExists,
+  createAsyncStorage,
+  deleteAsyncStorage,
+} from "@react-native-async-storage/async-storage";
+
+const name = "user-42";
+const account = createAsyncStorage(name);
+await account.setItem("theme", "dark");
+await account.clear();
+await asyncStorageExists(name); // true
+
+await deleteAsyncStorage(name);
+await asyncStorageExists(name); // false
+await account.getItem("theme"); // null, opens a new empty database
+```
+
+Both functions take a single [database name](db-naming.md). Empty names, `.`, `..`, path separators
+and null characters are rejected. Choose unique names that differ by more than letter case.
+
+- On Android, iOS and macOS, deletion rejects if a native operation or flow is active.
+  A call racing with deletion may receive a closed storage error. Wait for deletion to finish before reusing the name.
+  Native callers should use the same storage registry for all access to that name and request
+  a fresh handle after deletion. The registry cannot close independently opened connections.
+- On the web, database names are shared across the origin. Reserve each name for AsyncStorage.
+  The check uses `indexedDB.databases()` and reports whether the name exists at that moment.
+  Deletion rejects incompatible schemas. Two databases with the exact same layout cannot be distinguished by schema.
+  If another tab holds a connection open, deletion and subsequent operations on that name wait for it to close.
+  You can still check existence while waiting.
+- On Windows and visionOS, `asyncStorageExists` returns `false` and `deleteAsyncStorage` rejects
+  with an `AsyncStorageError`. Both leave legacy storage untouched.

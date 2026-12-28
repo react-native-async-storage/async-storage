@@ -59,7 +59,7 @@ class RNStorage(
         }
 }
 
-private fun <T> CoroutineScope.lunchWithRejection(promise: Promise, block: suspend () -> T) {
+internal fun <T> CoroutineScope.lunchWithRejection(promise: Promise, block: suspend () -> T) {
     launch {
         try {
             block()

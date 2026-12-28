@@ -9,6 +9,17 @@ import { TurboModuleRegistry, type TurboModule } from "react-native";
  */
 let warned = false;
 
+export async function storageExists(_: string): Promise<boolean> {
+  return false;
+}
+
+export async function deleteStorage(_: string): Promise<void> {
+  throw AsyncStorageError.jsError(
+    "Scoped storage is not supported on Windows.",
+    AsyncStorageError.Type.NativeModuleError
+  );
+}
+
 /**
  * Creates an AsyncStorage instance.
  * On Windows, always falls back to legacy storage.
