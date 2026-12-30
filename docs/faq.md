@@ -26,7 +26,7 @@ const user = raw ? JSON.parse(raw) : null;
 
 ### Is there a way to use the old v2-style singleton?
 
-Yes. The default export is a backward-compatible v2 instance:
+Yes. The default export is a singleton that still points to the v2 storage:
 
 ```typescript
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -34,8 +34,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 await AsyncStorage.getItem("key");
 ```
 
-This uses the same legacy API as v2, including `multiGet`, `multiSet`, etc. If you are starting a new integration,
-prefer `createAsyncStorage` instead. See the [Migration guide](migration-to-3.md) for the full API comparison.
+It accesses the legacy v2 storage through the v3 API, so the batch methods are `getMany`, `setMany` and `removeMany`.
+The v2 names (`multiGet`, `multiSet`, `multiRemove`) are not available. If you are starting a new integration, prefer
+`createAsyncStorage` instead. See the [Migration guide](migration-to-3.md#method-signature-changes) for the full API
+comparison.
 
 ---
 
